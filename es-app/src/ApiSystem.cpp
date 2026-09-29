@@ -914,16 +914,11 @@ std::vector<std::string> ApiSystem::getAvailableGpuGovernors()
 
 std::vector<std::string> ApiSystem::getAvailableDisplayModes()
 {
-    // Check if wlr-randr is available
-    if (!Utils::FileSystem::exists("/usr/bin/wlr-randr")) {
-        LOG(LogWarning) << "wlr-randr not found, display mode configuration unavailable";
-        return {};
-    }
-
-    auto result = executeEnumerationScript("/usr/bin/sh -lc \"/usr/bin/wlr-randr | awk '/Modes/{flag=1;next}/Position/{flag=0}flag'\"");
+    // Listed by the running compositor (sway or KWin) in wlr-randr's format
+    auto result = executeEnumerationScript("/usr/bin/sh -lc output_modes");
 
     if (result.empty()) {
-        LOG(LogWarning) << "No display modes found from wlr-randr";
+        LOG(LogWarning) << "No display modes found";
     }
 
     return result;
