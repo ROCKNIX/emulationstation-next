@@ -44,7 +44,8 @@ GuiGeneralScreensaverOptions::GuiGeneralScreensaverOptions(Window* window, int s
 	// Screensaver behavior
 	auto ctlBehavior = std::make_shared< OptionListComponent<std::string> >(mWindow, _("SCREENSAVER TYPE"), false);
 
-	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::SUSPEND))
+	const bool canSuspend = ApiSystem::getInstance()->isScriptingSupported(ApiSystem::SUSPEND);
+	if (canSuspend)
 		ctlBehavior->addRange({ "dim", "black", "random video", "slideshow", "suspend" }, ssBehavior);
 	else
 		ctlBehavior->addRange({ "dim", "black", "random video", "slideshow" }, ssBehavior);
@@ -61,6 +62,16 @@ GuiGeneralScreensaverOptions::GuiGeneralScreensaverOptions(Window* window, int s
 			pw->pushGui(new GuiGeneralScreensaverOptions(pw, 1));
 		}
 	});
+
+	if (canSuspend && (ssBehavior == "black" || ssBehavior == "dim"))
+	{
+		auto delay = std::make_shared<SliderComponent>(mWindow, 0.f, 120.f, 1.f, "m");
+		delay->setValue(Settings::getInstance()->getInt("ScreenSaverSuspendMinutes"));
+		addWithLabel(_("SUSPEND AFTER SCREENSAVER (0 TO DISABLE)"), delay);
+		addSaveFunc([delay] {
+			Settings::getInstance()->setInt("ScreenSaverSuspendMinutes", (int)std::round(delay->getValue()));
+		});
+	}
 
 	// Screensaver stops music 
 	if (Settings::getInstance()->getBool("audio.bgmusic"))
