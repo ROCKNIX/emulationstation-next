@@ -2246,7 +2246,12 @@ bool ApiSystem::isScriptingSupported(ScriptId script)
 		executables.push_back("batocera-upgrade-torrent");
 		break;
 	case ApiSystem::SUSPEND:
+#ifdef ROCKNIX
+		return executeScript("busctl call org.freedesktop.login1 /org/freedesktop/login1 "
+			"org.freedesktop.login1.Manager CanSuspend | grep -qx 's \"yes\"'");
+#else
 		return (Utils::FileSystem::exists("/usr/sbin/pm-suspend") && Utils::FileSystem::exists("/usr/bin/pm-is-supported") && executeScript("/usr/bin/pm-is-supported --suspend"));
+#endif
 	case ApiSystem::VERSIONINFO:
 		executables.push_back("batocera-version");
 		break;
@@ -2766,7 +2771,12 @@ bool ApiSystem::emuKill()
 void ApiSystem::suspend()
 {
 	LOG(LogDebug) << "ApiSystem::suspend";
+#ifdef ROCKNIX
+	executeScript("busctl call org.freedesktop.login1 /org/freedesktop/login1 "
+		"org.freedesktop.login1.Manager Suspend b false");
+#else
 	executeScript("/usr/sbin/pm-suspend");
+#endif
 }
 
 void ApiSystem::replugControllers_sindenguns()
