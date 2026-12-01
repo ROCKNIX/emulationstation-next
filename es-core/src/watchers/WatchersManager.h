@@ -51,6 +51,7 @@ public:
 	static void UnregisterNotify(IWatcherNotify* instance);
 
 	static void ResetComponent(IWatcher* instance);
+	static void CheckComponent(IWatcher* instance);
 
 	static WatchersManager* getInstance();
 	static void             stop();
@@ -71,8 +72,6 @@ private:
 		IWatcher*	component;
 		std::chrono::steady_clock::time_point nextCheckTime;
 	};
-
-	void NotifyComponentChanged(IWatcher* component);
 
 	static std::mutex								mWatchersLock;
 	static std::list<WatcherInfo*>					mWatchers;

@@ -16,7 +16,7 @@ NetworkThread::NetworkThread(Window* window) : mWindow(window)
 	WatchersManager* mgr = WatchersManager::getInstance();
 
 	mgr->RegisterComponent(&mCheckCheevosTokenComponent);
-	mgr->RegisterComponent(new BatteryLevelWatcher());
+	mgr->RegisterComponent(&BatteryLevelWatcher::getInstance());
 	mgr->RegisterComponent(new NetworkStateWatcher());
 
 	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::UPGRADE))

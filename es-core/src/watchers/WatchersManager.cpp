@@ -123,8 +123,11 @@ void WatchersManager::UnregisterNotify(IWatcherNotify* instance)
 	}
 }
 
-void WatchersManager::NotifyComponentChanged(IWatcher* component)
+void WatchersManager::CheckComponent(IWatcher* component)
 {
+	if (!component->check())
+		return;
+
 	std::unique_lock<std::mutex> lock(mNotificationLock);
 
 	for (IWatcherNotify* n : mNotification)
@@ -193,8 +196,7 @@ void WatchersManager::run()
 				if (now < item->nextCheckTime)
 					continue;
 
-				if (item->component->check())
-					NotifyComponentChanged(item->component);
+				CheckComponent(item->component);
 
 				item->nextCheckTime = now + std::chrono::milliseconds(item->component->updateTime());
 			}
