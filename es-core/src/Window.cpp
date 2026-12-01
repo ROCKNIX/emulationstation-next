@@ -20,6 +20,7 @@
 #include "components/AsyncNotificationComponent.h"
 #include "components/ControllerActivityComponent.h"
 #include "components/BatteryIndicatorComponent.h"
+#include "watchers/BatteryLevelWatcher.h"
 #include "guis/GuiMsgBox.h"
 #include "components/VolumeInfoComponent.h"
 #include "Splash.h"
@@ -432,6 +433,8 @@ void Window::processSongTitleNotifications()
 
 void Window::update(int deltaTime)
 {
+	BatteryLevelWatcher::getInstance().update();
+
 	TextureResource::cleanupVRAM();
 
 	if (mLastShowCursor >= 0)
@@ -1116,6 +1119,9 @@ bool Window::cancelScreenSaver()
 
 		ret = true;
 	}
+
+	if (ret)
+		BatteryLevelWatcher::getInstance().update(true);
 
 	return ret;
 }
