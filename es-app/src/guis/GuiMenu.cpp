@@ -1611,6 +1611,81 @@ static void openResolutionScalingSettings(Window* window, const std::string& con
 	window->pushGui(s);
 }
 
+#if defined(ROCKNIX)
+// Display color calibration, applied system-wide by panelcalib.service.
+// Unset keys fall back to the device preset shipped in the quirks package.
+static const char* PANELCALIB = "/usr/lib/autostart/quirks/sources/panelcalib";
+
+static void applyColorCalibration()
+{
+	SystemConf::getInstance()->saveSystemConf();
+	Utils::Platform::runSystemCommand("systemctl --no-block restart panelcalib.service", "", nullptr);
+}
+
+static void openColorCalibrationSettings(Window* window)
+{
+	auto s = new GuiSettings(window, _("DISPLAY COLOR CALIBRATION").c_str());
+
+	// effective values: user setting, else device preset, else identity
+	std::map<std::string, std::string> current;
+	if (FILE* pipe = popen((std::string(PANELCALIB) + " print").c_str(), "r"))
+	{
+		char line[128];
+		while (fgets(line, sizeof(line), pipe))
+		{
+			std::string entry = Utils::String::trim(line);
+			auto eq = entry.find('=');
+			if (eq != std::string::npos)
+				current[entry.substr(0, eq)] = entry.substr(eq + 1);
+		}
+		pclose(pipe);
+	}
+
+	auto enabled = std::make_shared<SwitchComponent>(window);
+	enabled->setState(current["enabled"] == "1");
+	s->addWithDescription(_("ENABLE CALIBRATION"), _("Corrects the panel's gamma, contrast and white balance for the whole system."), enabled);
+	enabled->setOnChangedCallback([enabled] {
+		SystemConf::getInstance()->set("display.calib.enabled", enabled->getState() ? "1" : "0");
+		applyColorCalibration();
+	});
+
+	auto addSlider = [&](const std::string& label, const std::string& key, float min, float max, float step)
+	{
+		auto slider = std::make_shared<SliderComponent>(window, min, max, step);
+		slider->setValue(Utils::String::toFloat(current[key]));
+		slider->setOnValueChanged([key](const float& value) {
+			char buf[16];
+			snprintf(buf, sizeof(buf), "%.2f", value);
+			SystemConf::getInstance()->set("display.calib." + key, buf);
+			applyColorCalibration();
+		});
+		s->addWithLabel(label, slider);
+	};
+
+	s->addGroup(_("GAMMA"));
+	addSlider(_("TARGET GAMMA"), "target_gamma", 1.0f, 3.0f, 0.05f);
+	addSlider(_("PANEL GAMMA"), "monitor_gamma", 1.0f, 3.0f, 0.05f);
+	s->addGroup(_("LEVELS"));
+	addSlider(_("CONTRAST"), "contrast", 0.5f, 1.5f, 0.01f);
+	addSlider(_("BLACK LEVEL"), "black_level", -0.3f, 0.3f, 0.01f);
+	addSlider(_("BRIGHTNESS BOOST"), "bright_boost", -0.3f, 0.3f, 0.01f);
+	s->addGroup(_("WHITE BALANCE"));
+	addSlider(_("RED"), "red", 0.5f, 1.2f, 0.01f);
+	addSlider(_("GREEN"), "green", 0.5f, 1.2f, 0.01f);
+	addSlider(_("BLUE"), "blue", 0.5f, 1.2f, 0.01f);
+
+	s->addEntry(_("RESET TO DEVICE DEFAULTS"), false, [window, s] {
+		for (const char* key : { "enabled", "target_gamma", "monitor_gamma", "contrast", "black_level", "bright_boost", "red", "green", "blue" })
+			SystemConf::getInstance()->set(std::string("display.calib.") + key, "");
+		applyColorCalibration();
+		s->close();
+		openColorCalibrationSettings(window);
+	});
+
+	window->pushGui(s);
+}
+#endif
+
 void GuiMenu::openSystemSettings() 
 {
 	Window *window = mWindow;
@@ -1983,6 +2058,11 @@ void GuiMenu::openSystemSettings()
 	    s->addWithLabel(_("SCREEN BRIGHTNESS") + lnstr, brightnessComponent);
 	  }
 	}
+
+#if defined(ROCKNIX)
+	if (Utils::Platform::GetEnv("DEVICE_COLOR_CALIBRATION") == "true")
+		s->addEntry(_("DISPLAY COLOR CALIBRATION"), true, [window] { openColorCalibrationSettings(window); });
+#endif
 
 #if defined(ROCKNIX)
 	// Bottom screen content - only visible when 2+ displays detected
