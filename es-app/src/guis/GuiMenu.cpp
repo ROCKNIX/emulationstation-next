@@ -2050,7 +2050,7 @@ void GuiMenu::openSystemSettings()
             {
                 SystemConf::getInstance()->set("system.display_mode", optionsDisplayModes->getSelected());
                 SystemConf::getInstance()->saveSystemConf();
-                Utils::Platform::runSystemCommand("/usr/bin/sh -lc \". /etc/profile.d/010-wlr-randr; set_refresh_rate "+ optionsDisplayModes->getSelected() + "\"", "", nullptr);
+                Utils::Platform::runSystemCommand("/usr/bin/sh -lc \"set_refresh_rate "+ optionsDisplayModes->getSelected() + "\"", "", nullptr);
             }
         });
     }

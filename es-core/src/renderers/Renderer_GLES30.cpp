@@ -1302,6 +1302,7 @@ namespace Renderer
 		resetStateCaches();
 
 		GLES30_CALL(glClearColor(0.0f, 0.0f, 0.0f, 1.0f));
+		GLES30_CALL(glClear(GL_COLOR_BUFFER_BIT));
 
 #if OPENGL_EXTENSIONS
 		GLES30_CALL(glActiveTexture_(GL_TEXTURE0));
