@@ -419,6 +419,7 @@ namespace Utils
 			static std::string batteryCurrChargePath;
 			static std::string batteryMaxChargePath;
 			static std::string batteryCurrentPath;
+			static std::string chargerOnlinePath;
 
 			// Find battery path - only at the first call
 			if (batteryStatusPath.empty())
@@ -445,6 +446,17 @@ namespace Utils
 
 					if ((Utils::String::toLower(file).find("charger") != std::string::npos) && (chargerRootPath.empty()))
 						chargerRootPath = file;
+				}
+
+				// RK817 reports the physical plug state through the charger's online
+				// property. Keep the battery's capacity source unchanged.
+				if (!chargerRootPath.empty())
+				{
+					std::string chargerDriverPath = Utils::FileSystem::resolveSymlink(chargerRootPath + "/device/driver");
+					std::string onlinePath = chargerRootPath + "/online";
+					if ((Utils::FileSystem::getFileName(chargerDriverPath) == "rk817-charger") &&
+						Utils::FileSystem::exists(onlinePath))
+						chargerOnlinePath = onlinePath;
 				}
 
 				// If there's no battery device, look for discrete charger and fuel gauge
@@ -492,11 +504,27 @@ namespace Utils
 			else
 			{
 				ret.hasBattery = true;
-				std::string chargerStatus;
-				chargerStatus = Utils::String::replace(Utils::FileSystem::readAllText(batteryStatusPath), "\n", "");
-				ret.isCharging = ((chargerStatus != "Not charging") && (chargerStatus != "Discharging"));
+				bool chargerOnlineKnown = false;
+				if (!chargerOnlinePath.empty())
+				{
+					std::ifstream file(chargerOnlinePath);
+					std::string chargerOnline;
+					if (file.is_open() && std::getline(file, chargerOnline) &&
+						((chargerOnline == "0") || (chargerOnline == "1")))
+					{
+						ret.isCharging = (chargerOnline == "1");
+						chargerOnlineKnown = true;
+					}
+				}
 
-				if (batteryCurrentPath.length() > 1 && Utils::FileSystem::exists(batteryCurrentPath))
+				if (!chargerOnlineKnown)
+				{
+					std::string chargerStatus;
+					chargerStatus = Utils::String::replace(Utils::FileSystem::readAllText(batteryStatusPath), "\n", "");
+					ret.isCharging = ((chargerStatus != "Not charging") && (chargerStatus != "Discharging"));
+				}
+
+				if (!chargerOnlineKnown && batteryCurrentPath.length() > 1 && Utils::FileSystem::exists(batteryCurrentPath))
 				{
 					int currentVal = Utils::String::toInteger(Utils::FileSystem::readAllText(batteryCurrentPath));
 					if (currentVal > 0)
