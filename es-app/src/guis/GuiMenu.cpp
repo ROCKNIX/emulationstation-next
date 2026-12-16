@@ -1996,6 +1996,8 @@ void GuiMenu::openSystemSettings()
 
 		bottomScreenType->add(_("OFF"), "off", selectedBottomScreenType == "off");
 		bottomScreenType->add(_("VIRTUAL CONSOLE"), "vc", selectedBottomScreenType == "vc");
+		bottomScreenType->add(_("CONTROL CENTER"), "cc", selectedBottomScreenType == "cc");
+		bottomScreenType->add(_("V.CNSL + C.CNTR"), "vc_cc", selectedBottomScreenType == "vc_cc");
 
 		if (!bottomScreenType->hasSelection())
 			bottomScreenType->selectFirstItem();
@@ -2007,6 +2009,7 @@ void GuiMenu::openSystemSettings()
 			{
 				SystemConf::getInstance()->set("rocknix.bottomscreen.type", bottomScreenType->getSelected());
 				SystemConf::getInstance()->saveSystemConf();
+				Utils::Platform::runSystemCommand("systemctl restart cornerstone", "", nullptr);
 			}
 		});
 	}
