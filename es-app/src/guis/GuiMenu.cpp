@@ -2060,7 +2060,7 @@ void GuiMenu::openSystemSettings()
 	}
 
 #if defined(ROCKNIX)
-	if (Utils::Platform::GetEnv("DEVICE_COLOR_CALIBRATION") == "true")
+	if (Utils::Platform::GetEnv("SUPPORTS_DISPLAY_CALIBRATION") == "true")
 		s->addEntry(_("DISPLAY COLOR CALIBRATION"), true, [window] { openColorCalibrationSettings(window); });
 #endif
 
