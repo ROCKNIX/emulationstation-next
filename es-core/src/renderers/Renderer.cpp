@@ -216,7 +216,12 @@ namespace Renderer
 		
 		setupWindow();
 
-		unsigned int windowFlags = (Settings::getInstance()->getBool("Windowed") ? 0 : (Settings::getInstance()->getBool("FullscreenBorderless") ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_FULLSCREEN)) | getWindowFlags();
+		unsigned int fullscreenFlag = SDL_WINDOW_FULLSCREEN;
+		const char* videoDriver = SDL_GetCurrentVideoDriver();
+		if (videoDriver != nullptr && SDL_strcmp(videoDriver, "wayland") == 0)
+			fullscreenFlag = SDL_WINDOW_FULLSCREEN_DESKTOP;
+
+		unsigned int windowFlags = (Settings::getInstance()->getBool("Windowed") ? 0 : (Settings::getInstance()->getBool("FullscreenBorderless") ? SDL_WINDOW_BORDERLESS : fullscreenFlag)) | getWindowFlags();
 
 #if WIN32
 		if (Settings::getInstance()->getBool("AlwaysOnTop"))
