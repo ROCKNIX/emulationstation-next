@@ -26,6 +26,7 @@
 #include "Paths.h"
 #include "ApiSystem.h"
 #include <algorithm>
+#include <SDL_timer.h>
 
 #define FADE_TIME					(500)
 #define DATE_TIME_UPDATE_INTERVAL	(100)
@@ -92,6 +93,17 @@ int SystemScreenSaver::getNextUpdateTimeout()
 
 	// Use the existing date/time update cadence.
 	return std::min(timeout, DATE_TIME_UPDATE_INTERVAL);
+}
+
+void SystemScreenSaver::checkSuspendDeadline()
+{
+	if (mSuspendDelay && SDL_GetTicks() - mSuspendStart >= mSuspendDelay)
+	{
+		mWindow->cancelScreenSaver();
+		auto api = ApiSystem::getInstance();
+		if (api->isScriptingSupported(ApiSystem::SUSPEND))
+			api->suspend();
+	}
 }
 
 void SystemScreenSaver::startScreenSaver()
@@ -222,6 +234,16 @@ void SystemScreenSaver::startScreenSaver()
 		}	
 	}
 
+	if (screensaver_behavior == "black" || screensaver_behavior == "dim")
+	{
+		int minutes = Settings::getInstance()->getInt("ScreenSaverSuspendMinutes");
+		if (minutes > 0 && minutes <= 120)
+		{
+			mSuspendStart = SDL_GetTicks();
+			mSuspendDelay = minutes * 60000;
+		}
+	}
+
 	// No videos. Just use a standard screensaver
 	mState = STATE_SCREENSAVER_ACTIVE;
 	mCurrentGame = NULL;
@@ -229,6 +251,7 @@ void SystemScreenSaver::startScreenSaver()
 
 void SystemScreenSaver::stopScreenSaver()
 {
+	mSuspendDelay = 0;
 	bool isExitingScreenSaver = !mLoadingNext;
 	bool isVideoScreenSaver = (mVideoScreensaver != nullptr);
 

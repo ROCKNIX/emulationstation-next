@@ -828,6 +828,7 @@ int main(int argc, char* argv[])
 		  //	ps_time = SDL_GetTicks();
 		}
 
+		screensaver.checkSuspendDeadline();
 		if (window.isSleeping())
 		{
 			lastTime = SDL_GetTicks();

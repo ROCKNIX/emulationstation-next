@@ -1082,8 +1082,8 @@ void Window::startScreenSaver()
 		for(auto i = mGuiStack.cbegin(); i != mGuiStack.cend(); i++)
 			(*i)->onScreenSaverActivate();
 
-		mScreenSaver->startScreenSaver();
 		mRenderScreenSaver = true;
+		mScreenSaver->startScreenSaver();
 	}
 }
 

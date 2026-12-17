@@ -89,6 +89,7 @@ public:
 	virtual void update(int deltaTime);
 	virtual bool isScreenSaverActive();
 	int getNextUpdateTimeout();
+	void checkSuspendDeadline();
 
 	virtual FileData* getCurrentGame();
 	virtual void launchGame();
@@ -121,6 +122,8 @@ private:
 	bool			mGamesWithImagesLoaded;
 	Window*			mWindow;
 	STATE			mState;
+	unsigned int mSuspendStart = 0;
+	unsigned int mSuspendDelay = 0;
 	float			mOpacity;
 	int				mTimer;
 	FileData*		mCurrentGame;
