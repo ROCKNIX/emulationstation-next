@@ -805,6 +805,10 @@ namespace Utils
 			return "sm6115";
 #endif
 
+#if SM7675
+			return "sm7675";
+#endif
+
 #if SM8250
 			return "sm8250";
 #endif
